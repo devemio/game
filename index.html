@@ -42,8 +42,104 @@ const people=[
  [1630,209,'А что, так можно было?','#ed9438','#994732']
 ].map(([x,y,line,color,hair],i)=>({x,y,line,color,hair,i}))
 const cats=['Персик','Дымок','Плюша','Кефир','Ириска','Батон'].map((name,i)=>({name,i,home:[120,459,685,875,1150,1500][i],base:[290,194,310,242,320,186][i],fur:['#ff902d','#8899af','#fff9de','#414360','#d27841','#ffd47d'][i]}))
+const guard={x:1610,y:252,i:1,color:'#267883',hair:ink,seen:true,line:'Ваш багаж'}
+const stones=[212,434,680,905,1150,1390].map((x,i)=>({x,y:[277,196,318,234,307,198][i],stone:true,i}))
+let stage,changed,bag
+function enter(next){
+ stage=next;changed=t;keys={};goal=near=talk=null;until=0;p.walk=false
+ if(next==='egypt'){p.x=76;p.y=245;cam=0}
+}
+function actors(){
+ return stage==='anapa'||stage==='flight'?[...people,...cats]:[guard,...stones.filter(a=>!bag.has(a))]
+}
+function collect(a){
+ if(a===guard){
+  if(bag.size===6)enter('scan')
+  else tip('Сначала собери все камни')
+  return
+ }
+ bag.add(a);near=null;goal=null
+ tip(bag.size===6?'Все камни собраны! На таможню →':'Камень найден!  +100')
+}
+function rock(a){
+ let y=-15+Math.round(Math.sin(t*3+a.i)*2)
+ r(-12,-2,24,4,'#c57547')
+ at(0,y,()=>{
+ for(let [x,h,w,k] of [[-12,-4,24,ink],[-8,-9,16,ink],[-10,-2,20,'#514260'],[-6,-7,12,'#a598ba'],[-8,-3,14,'#897a9f']])r(x,h,w,10,k)
+ r(-6,-7,8,2,white);r(-9,-3,4,3,white)
+ let j=Math.round(2*Math.sin(t*4+a.i))
+ r(7,-14+j,9,3,white);r(10,-17+j,3,9,white)
+ })
+}
+function desert(){
+ for(let [y,k] of [[0,'#8463aa'],[46,'#bb739d'],[73,'#ef8880'],[99,'#ffad68'],[135,'#ffd382'],[163,'#d78445'],[175,'#ffc471'],[344,'#bb5d40'],[352,'#71374a']])r(0,y,W,H-y,k)
+ for(let i=-35;i<=35;i++){let w=Math.floor(Math.sqrt(1250-i*i));r(W*.71-w,96+i,2*w,1,'#ffec92')}
+ for(let i=0;i<6;i++)at(80+i*215-cam*.32,161,()=>{
+ let h=[76,115,53][i%3]
+ for(let j=0;j<h;j+=3){
+ let w=Math.round(j*1.14),s=Math.round(j*.26)
+ r(-w,-h+j,w+s,3,j%12?'#ed9f50':'#ffb95e');r(s,-h+j,w-s+1,3,j%12?'#994749':'#b25845')
+ if(j>15)r(-w+((j*17)%(w+s)),-h+j,6,2,'#d88145')
+ }
+ })
+ for(let x=0;x<W;x+=3){
+ let h=Math.round(14*Math.sin((x+cam*.5)/72))
+ r(x,151+h,3,24-h,'#df7546');r(x,151+h,3,3,'#ffaf50')
+ }
+ at(-cam,0,()=>{
+ for(let i=0;i<380;i++){
+ let x=i*137%1740,y=178+(i*71)%162
+ r(x,y,3+i%11,2,i%3?'#eba45b':'#ffdc8a')
+ }
+ for(let x of [25,550,1035,1490])palm(x,180)
+ for(let x of [320,795,1270])at(x,176,()=>{
+ r(-5,-63,10,64,'#80403b');box(-39,-58,78,25,'#ffe297');label('ТАМОЖНЯ →',0,-42,10,ink)
+ })
+ at(1630,179,()=>{
+ box(-77,-100,154,103,'#f8da94');box(-57,-64,114,64,'#286074')
+ for(let j=-49;j<52;j+=27)r(j,-57,20,45,'#418797')
+ box(-83,-106,166,35,ink);label('ТАМОЖНЯ',0,-83,18,white)
+ r(-2,-132,3,26,ink);[red,white,ink].forEach((k,i)=>r(1,-132+i*6,30,6,k));r(14,-125,4,4,gold)
+ })
+ })
+}
+function overlay(){
+ let age=t-changed
+ if(stage==='egypt'){
+ let target=stones.find(a=>!bag.has(a))||guard
+ let dx=target.x-p.x
+ let txt=near===guard?(bag.size===6?'E  ·  Пройти таможню':'Нужны все камни  ←'):near?'E  ·  Поднять камень':t<until?message:
+ (dx<0?'←  ':'')+(target===guard?'К таможне':'К камню')+(dx>=0?'  →':'')
+ box(W/2-130,361,260,32,gold);label(txt,W/2,382,13,ink)
+ if(age<3){box(W/2-116,53,232,26);label('Уровень 2  ·  Собери 6 камней',W/2,70,12,gold)}
+ return
+ }
+ r(0,0,W,H,'#151834ac')
+ at(W/2,198,()=>{
+ box(-145,-111,290,222,'#142641')
+ if(stage==='flight'){
+ label('600 БАЛЛОВ',0,-70,15,gold);label('Анапа  →  Египет',0,-30,24)
+ r(-110,12,220,3,'#365489');r(-110,12,Math.min(220,age*88),3,gold)
+ label('✈',-110+Math.min(220,age*88),8,28)
+ label('Альбом котов летит с тобой',0,69,14)
+ return
+ }
+ let done=age>3
+ label(done?'В БАГАЖЕ ШЕСТЬ КОТОВ!':'ДОСМОТР БАГАЖА',0,-79,17,gold)
+ box(-129,-58,258,64,'#27616c','#66dac9')
+ cats.forEach((a,i)=>at(-102+41*i,-12,()=>{
+ if(age<.6+i*.39)rock(a)
+ else cat({...a,i:-1})
+ }))
+ if(!done){r(-124+Math.min(246,age*82),-55,3,57,white);label('Ваши камни… мурлычут?',0,47,16);return}
+ label('«Олег, мы тоже хотели на море!»',0,29,14)
+ label('Оба уровня пройдены  ★  1200',0,54,14,gold)
+ box(-109,68,218,30,gold);label('Сыграть ещё раз',0,88,14,ink)
+ })
+}
+
 let p,album
-function resetGame(){p={x:330,y:260,dir:1};album={};goal=talk=near=null;message='';people.forEach(a=>a.seen=false)}
+function resetGame(){p={x:330,y:260,dir:1};album={};bag=new Set();enter("anapa");flash=0;goal=talk=near=null;message='';people.forEach(a=>a.seen=false)}
 resetGame()
 function count(){return Object.keys(album).length}
 function openBook(){
@@ -54,6 +150,9 @@ function openBook(){
 }
 function tip(txt){message=txt;until=t+2}
 function action(){
+ if(stage==='scan'){if(t-changed>3)resetGame();return}
+ if(stage==='flight')return
+ if(stage==='egypt')return near?collect(near):tip('Подойди поближе')
  if(!near){tip('Подойди ближе к коту или прохожему');return}
  goal=null
  if(near.line){talk=near;near.seen=true;return}
@@ -61,28 +160,32 @@ function action(){
  const shot=document.createElement('canvas');shot.width=80;shot.height=64
  shot.getContext('2d').drawImage(canvas,Math.round(near.x)-cam-40,Math.round(near.y)-40,80,64,0,0,80,64)
  album[near.i]=shot.toDataURL();flash=.18
- tip(count()==6?'Все коты найдены! 600 баллов':near.name+'   +100')
+ if(count()===6)enter('flight');else tip(near.name+'   +100')
 }
 onkeydown=e=>{
  if(book.open)return
  keys[e.code]=true
  if(e.repeat)return
  if(['Space','KeyE','Enter'].includes(e.code))action()
- if(e.code==='KeyB')openBook()
+ if(e.code==='KeyB'&&['anapa','egypt'].includes(stage))openBook()
 }
 onkeyup=e=>keys[e.code]=false
 onblur=()=>keys={}
 canvas.onpointerdown=e=>{
  let b=canvas.getBoundingClientRect(),x=(e.clientX-b.left)*W/b.width,y=(e.clientY-b.top)*H/b.height
+ if(stage==='scan'){if(y>265&&y<298&&Math.abs(x-W/2)<110)action();return}
+ if(stage==='flight')return
  if(y<53&&x>W-99)return openBook()
  if(y>353&&near)return action()
- let a=[...cats,...people].find(a=>Math.abs(x+cam-a.x)<19&&y<a.y+9&&y>a.y-(a.line?69:33))
+ let a=actors().find(a=>Math.abs(x+cam-a.x)<19&&y<a.y+9&&y>a.y-(a.line?69:33))
  if(a&&near===a)return action()
  goal=a?{a}:{x:x+cam,y:clamp(y,182,332)}
 }
 function clamp(v,l,h){return Math.min(h,Math.max(l,v))}
 function distance(a){return Math.hypot(a.x-p.x,a.y-p.y)}
 function update(dt){
+ if(stage==='scan')return
+ if(stage==='flight'){if(t-changed<2.5)return;enter('egypt')}
  cats.forEach(a=>{let s=t*.56+a.i*4;a.x=a.home+52*Math.sin(s);a.y=a.base+9*Math.sin(s*2);a.dir=Math.cos(s)>0?1:-1})
  let dx=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0),dy=(keys.KeyS||keys.ArrowDown?1:0)-(keys.KeyW||keys.ArrowUp?1:0)
  if(dx||dy)goal=null
@@ -90,8 +193,12 @@ function update(dt){
  let v=Math.hypot(dx,dy);p.walk=v>0
  if(v){if(dx)p.dir=Math.sign(dx);p.x=clamp(p.x+dx/v*115*dt,46,1694);p.y=clamp(p.y+dy/v*115*dt,182,332)}
  cam=Math.round(clamp(p.x-W/2,0,1740-W))
- near=[...cats,...people].sort((a,b)=>distance(a)-distance(b))[0]
+ near=actors().sort((a,b)=>distance(a)-distance(b))[0]
  if(distance(near)>68)near=null
+ if(stage==='egypt'){
+  if(near?.stone&&distance(near)<40)collect(near)
+  return
+ }
  if(near!==talk)talk=null
  if(near?.line&&!near.seen){talk=near;near.seen=true}
 }
@@ -190,9 +297,11 @@ function cat(a){
 }
 function camera(x,y){r(x,y,18,12,white);r(x+4,y-3,8,4,white);r(x+5,y+2,8,8,ink);r(x+7,y+4,4,4,'#63dcfc');r(x+14,y+1,3,2,red)}
 function hud(){
- box(8,9,126,33);label('ОЛЕГ В АНАПЕ',71,30,15,gold)
- box(W-158,9,60,33);label('★ '+count()*100,W-128,30,13,gold)
- box(W-94,9,86,33);camera(W-84,20);label(count()+'/6',W-40,30,15)
+ box(8,9,126,33);label(stage==='egypt'?'ЕГИПЕТ · 2':'ОЛЕГ В АНАПЕ',71,30,15,gold)
+ box(W-158,9,60,33);label('★ '+(count()+bag.size)*100,W-128,30,13,gold)
+ box(W-94,9,86,33);if(stage==='egypt')at(W-75,35,()=>rock(stones[0]));else camera(W-84,20)
+ label((stage==='egypt'?bag.size:count())+'/6',W-40,30,15)
+ if(stage!=='anapa'){overlay();return}
  if(talk){
  let w=Math.min(W-10,Math.ceil(talk.line.length*7.4)+20),x=clamp(talk.x-cam-w/2,4,W-w-4),y=talk.y-100
  box(x,y,w,30,white);label(talk.line,x+w/2,y+20,12,ink)
@@ -208,8 +317,9 @@ function hud(){
 function loop(ms){
  let dt=Math.min(.05,(ms-last)/1000);last=ms
  if(!book.open){
- t+=dt;flash-=dt;update(dt);scenery()
- for(let a of [...people,...cats,p].sort((a,b)=>a.y-b.y))at(a.x-cam,a.y,()=>a.fur?cat(a):human(a),a.fur?a.dir:1)
+ t+=dt;flash-=dt;update(dt)
+ if(stage==='anapa'||stage==='flight')scenery();else desert()
+ for(let a of [...actors(),p].sort((a,b)=>a.y-b.y))at(a.x-cam,a.y,()=>a.stone?rock(a):a.fur?cat(a):human(a),a.fur?a.dir:1)
  hud()
  }
  requestAnimationFrame(loop)
